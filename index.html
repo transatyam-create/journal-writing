@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Personal Space.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- PDF Generation Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Instrument Serif', 'serif'],
+          },
+          colors: {
+            void: '#0a0a0a',
+            surface: '#171717',
+            border: '#262626',
+            text: '#e5e5e5',
+            muted: '#737373',
+          },
+          animation: {
+            'slide-up': 'slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          },
+          keyframes: {
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(20px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0a0a0a;
+      color: #e5e5e5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .clean-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: inherit;
+      width: 100%;
+      transition: all 0.3s ease;
+    }
+    .clean-input::placeholder {
+      color: #404040;
+      font-style: italic;
+    }
+
+    .nav-btn.active span { opacity: 1; }
+    .nav-btn.active { color: white; }
+    
+    ::-webkit-scrollbar { width: 0px; background: transparent; }
+    .hidden { display: none !important; }
+    .view-section { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Editable Title Styling */
+    [contenteditable]:focus {
+        outline: none;
+        border-bottom: 1px solid #333;
+    }
+
+    /* Print/PDF Specific Styles */
+    #pdf-content {
+        background-color: white;
+        color: black;
+        padding: 40px;
+        display: none; /* Hidden until generated */
+    }
+    #pdf-content h1, #pdf-content h2, #pdf-content h3 { color: black; }
+    #pdf-content p { color: #333; }
+    #pdf-content .border-b { border-color: #ddd; }
+  </style>
+</head>
+
+<body class="selection:bg-white selection:text-black" onload="loadUserName()">
+
+  <!-- ================= LANDING VIEW ================= -->
+  <div id="landing-view" class="min-h-screen flex flex-col items-center justify-center p-8 text-center relative">
+      <div class="absolute top-0 w-px h-24 bg-gradient-to-b from-white/20 to-transparent"></div>
+
+      <div class="max-w-xl animate-slide-up space-y-12">
+        <!-- Editable Name Header -->
+        <h1 
+            id="app-title" 
+            contenteditable="true" 
+            spellcheck="false"
+            onblur="saveUserName()"
+            class="font-serif text-8xl md:text-9xl italic tracking-tight text-white leading-[0.8] cursor-text hover:opacity-80 transition-opacity outline-none"
+        >
+          Satyam.
+        </h1>
+        
+        <p class="text-muted font-light text-lg tracking-wide max-w-sm mx-auto">
+          Essentialism in digital form. <br>
+          Your daily operating system.
+        </p>
+        <div class="pt-8">
+            <button onclick="toggleApp()" class="group flex items-center gap-4 mx-auto text-sm uppercase tracking-widest text-muted hover:text-white transition-colors">
+                <span>Enter System</span>
+                <i class="ph-light ph-arrow-right group-hover:translate-x-2 transition-transform"></i>
+            </button>
+        </div>
+      </div>
+
+      <div class="absolute bottom-8 text-[10px] text-zinc-800 uppercase tracking-[0.2em]">
+        Design System 004 // Editable
+      </div>
+  </div>
+
+  <!-- ================= APP VIEW ================= -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col md:flex-row">
+    
+    <!-- Sidebar Navigation -->
+    <nav class="w-full md:w-64 border-b md:border-b-0 md:border-r border-border p-8 flex flex-col justify-between bg-void z-50 sticky top-0 md:h-screen">
+        <div>
+            <!-- Sidebar Logo (Updates based on name) -->
+            <div id="sidebar-logo" class="font-serif text-3xl italic mb-12 cursor-pointer hover:opacity-70 transition-opacity" onclick="toggleApp()">S.</div>
+            
+            <div class="flex flex-col gap-6 text-sm text-muted">
+                <button onclick="switchView('journal')" id="nav-journal" class="nav-btn text-left hover:text-white transition-colors flex items-center gap-3 group active">
+                    <span class="w-1 h-1 bg-white rounded-full opacity-100 transition-opacity"></span>
+                    Journal
+                </button>
+                <button onclick="switchView('overview')" id="nav-overview" class="nav-btn text-left hover:text-white transition-colors flex items-center gap-3 group">
+                    <span class="w-1 h-1 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    Overview & Export
+                </button>
+                <div class="h-px bg-border my-2 w-10"></div>
+                <button onclick="switchView('habits')" id="nav-habits" class="nav-btn text-left hover:text-white transition-colors flex items-center gap-3 group">
+                    <span class="w-1 h-1 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    Rituals
+                </button>
+                <button onclick="switchView('mood')" id="nav-mood" class="nav-btn text-left hover:text-white transition-colors flex items-center gap-3 group">
+                    <span class="w-1 h-1 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    Mood
+                </button>
+                <button onclick="switchView('meals')" id="nav-meals" class="nav-btn text-left hover:text-white transition-colors flex items-center gap-3 group">
+                    <span class="w-1 h-1 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    Nourishment
+                </button>
+                <button onclick="switchView('finance')" id="nav-finance" class="nav-btn text-left hover:text-white transition-colors flex items-center gap-3 group">
+                    <span class="w-1 h-1 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    Expenditure
+                </button>
+            </div>
+        </div>
+
+        <div class="text-[10px] text-zinc-700 font-mono mt-8 md:mt-0">
+            <span id="current-date">...</span>
+        </div>
+    </nav>
+
+    <!-- Main Content Canvas -->
+    <main class="flex-1 max-w-4xl mx-auto w-full p-8 md:p-16 lg:p-24 overflow-y-auto">
+        
+        <!-- === JOURNAL SECTION === -->
+        <div id="view-journal" class="view-section">
+            <section class="mb-24">
+                <div class="mb-2">
+                    <span class="text-xs text-muted uppercase tracking-widest">New Entry</span>
+                </div>
+                <input type="text" id="entry-title" placeholder="Title your thought..." class="clean-input font-serif text-5xl md:text-6xl text-white mb-8 placeholder:text-zinc-800">
+                <textarea id="entry-content" placeholder="Start writing here..." class="clean-input text-lg md:text-xl text-muted leading-relaxed resize-none min-h-[150px] font-light"></textarea>
+
+                <div class="flex items-center justify-between mt-12 pt-8 border-t border-border">
+                    <div class="flex items-center gap-4">
+                        <button onclick="document.getElementById('file-input').click()" class="text-zinc-600 hover:text-white transition-colors text-sm flex items-center gap-2">
+                            <i class="ph ph-plus"></i> Add Image
+                        </button>
+                        <input type="file" id="file-input" class="hidden" accept="image/*" multiple onchange="handleFiles(this.files)">
+                    </div>
+                    <button onclick="saveEntry()" class="text-white text-sm hover:opacity-70 transition-opacity uppercase tracking-wider">Save <span class="text-zinc-600 ml-1">↵</span></button>
+                </div>
+                <div id="image-previews" class="flex gap-4 mt-6 overflow-x-auto no-scrollbar"></div>
+            </section>
+
+            <section>
+                <div class="flex items-center justify-between mb-12">
+                    <h2 class="font-serif text-3xl italic text-white">Archive</h2>
+                    <input type="text" id="search-input" onkeyup="filterEntries()" placeholder="Filter..." class="bg-transparent border-b border-zinc-800 text-sm py-1 w-32 focus:w-48 focus:border-white transition-all outline-none text-white placeholder:text-zinc-700">
+                </div>
+                <div id="entries-list" class="space-y-16"></div>
+                <div class="mt-24 pt-12 border-t border-border flex justify-center">
+                     <button onclick="clearEntries()" class="text-[10px] text-zinc-800 hover:text-red-900 transition-colors uppercase tracking-widest">Clear Archive</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- === OVERVIEW & EXPORT SECTION === -->
+        <div id="view-overview" class="view-section hidden">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
+                <div>
+                    <h2 class="font-serif text-5xl italic text-white mb-2">Daily Overview</h2>
+                    <p class="text-muted text-sm">Review your day and export to PDF.</p>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <input type="date" id="overview-date" class="bg-surface text-white text-sm px-4 py-2 rounded outline-none border border-border" onchange="loadOverview()">
+                    <button onclick="generatePDF()" class="bg-white text-black px-6 py-2 rounded text-sm hover:bg-zinc-200 transition-colors flex items-center gap-2">
+                        <i class="ph-bold ph-download-simple"></i> Download PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview Card -->
+            <div id="overview-preview" class="bg-surface border border-border p-8 md:p-12 rounded-lg space-y-12">
+                <div class="text-center py-12 text-muted italic">Select a date to view report...</div>
+            </div>
+        </div>
+
+        <!-- === HABITS SECTION === -->
+        <div id="view-habits" class="view-section hidden">
+            <h2 class="font-serif text-5xl italic text-white mb-12">Daily Rituals</h2>
+            <div class="mb-8 flex gap-4">
+                <input type="text" id="new-habit-input" placeholder="Add a new ritual..." class="bg-transparent border-b border-zinc-800 py-2 w-full text-lg focus:border-white outline-none">
+                <button onclick="addHabit()" class="text-sm uppercase tracking-widest text-muted hover:text-white">Add</button>
+            </div>
+            <div id="habit-list" class="space-y-6"></div>
+        </div>
+
+        <!-- === MOOD SECTION === -->
+        <div id="view-mood" class="view-section hidden">
+            <h2 class="font-serif text-5xl italic text-white mb-12">Mood & Reflection</h2>
+            <div class="space-y-12 max-w-lg">
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">In the Morning</label>
+                    <input type="text" id="mood-morning" placeholder="How did you feel?" class="clean-input border-b border-border py-2 text-xl focus:border-white placeholder:text-zinc-800" onchange="saveMoods()">
+                </div>
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">In the Afternoon</label>
+                    <input type="text" id="mood-afternoon" placeholder="Mid-day check in..." class="clean-input border-b border-border py-2 text-xl focus:border-white placeholder:text-zinc-800" onchange="saveMoods()">
+                </div>
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">In the Evening</label>
+                    <input type="text" id="mood-evening" placeholder="Winding down..." class="clean-input border-b border-border py-2 text-xl focus:border-white placeholder:text-zinc-800" onchange="saveMoods()">
+                </div>
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">At Night</label>
+                    <input type="text" id="mood-night" placeholder="Before sleep..." class="clean-input border-b border-border py-2 text-xl focus:border-white placeholder:text-zinc-800" onchange="saveMoods()">
+                </div>
+                <div class="h-px bg-border my-8 opacity-50"></div>
+                <div class="group">
+                    <label class="text-xs text-emerald-600/70 uppercase tracking-widest mb-2 block group-focus-within:text-emerald-500">The Best Thing Today</label>
+                    <input type="text" id="mood-best" placeholder="A moment of joy..." class="clean-input border-b border-border py-2 text-xl focus:border-emerald-900 placeholder:text-zinc-800" onchange="saveMoods()">
+                </div>
+                <div class="group">
+                    <label class="text-xs text-rose-600/70 uppercase tracking-widest mb-2 block group-focus-within:text-rose-500">The Worst Thing Today</label>
+                    <input type="text" id="mood-worst" placeholder="A moment of struggle..." class="clean-input border-b border-border py-2 text-xl focus:border-rose-900 placeholder:text-zinc-800" onchange="saveMoods()">
+                </div>
+            </div>
+        </div>
+
+        <!-- === MEALS SECTION === -->
+        <div id="view-meals" class="view-section hidden">
+            <h2 class="font-serif text-5xl italic text-white mb-12">Nourishment</h2>
+            <div class="space-y-12 max-w-lg">
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">Breakfast</label>
+                    <input type="text" id="meal-breakfast" class="clean-input border-b border-border py-2 text-xl focus:border-white" onchange="saveMeals()">
+                </div>
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">Lunch</label>
+                    <input type="text" id="meal-lunch" class="clean-input border-b border-border py-2 text-xl focus:border-white" onchange="saveMeals()">
+                </div>
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">Dinner</label>
+                    <input type="text" id="meal-dinner" class="clean-input border-b border-border py-2 text-xl focus:border-white" onchange="saveMeals()">
+                </div>
+                <div class="group">
+                    <label class="text-xs text-muted uppercase tracking-widest mb-2 block group-focus-within:text-white">Snacks / Water</label>
+                    <input type="text" id="meal-snacks" class="clean-input border-b border-border py-2 text-xl focus:border-white" onchange="saveMeals()">
+                </div>
+            </div>
+        </div>
+
+        <!-- === FINANCE SECTION === -->
+        <div id="view-finance" class="view-section hidden">
+            <h2 class="font-serif text-5xl italic text-white mb-12">Resources</h2>
+            <div class="flex gap-4 mb-12 items-end">
+                <div class="flex-1">
+                    <label class="text-[10px] text-zinc-600 uppercase tracking-widest">Item</label>
+                    <input type="text" id="expense-desc" placeholder="Coffee..." class="bg-transparent border-b border-border w-full py-2 outline-none focus:border-white">
+                </div>
+                <div class="w-24">
+                    <label class="text-[10px] text-zinc-600 uppercase tracking-widest">Cost</label>
+                    <input type="number" id="expense-amount" placeholder="0.00" class="bg-transparent border-b border-border w-full py-2 outline-none focus:border-white">
+                </div>
+                <button onclick="addExpense()" class="text-2xl hover:text-white text-muted pb-1">+</button>
+            </div>
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="text-xs text-muted uppercase tracking-widest border-b border-border">
+                        <th class="pb-4 font-normal">Item</th>
+                        <th class="pb-4 font-normal text-right">Cost</th>
+                        <th class="pb-4 font-normal w-10"></th>
+                    </tr>
+                </thead>
+                <tbody id="expense-list" class="text-lg font-light"></tbody>
+                <tfoot>
+                    <tr class="border-t border-border">
+                        <td class="pt-6 font-serif italic text-xl">Total</td>
+                        <td class="pt-6 text-right font-mono" id="expense-total">0.00</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </main>
+  </div>
+
+  <!-- HIDDEN PDF TEMPLATE -->
+  <div id="pdf-content">
+      <!-- Injected via JS -->
+  </div>
+
+  <script>
+    // --- APP CORE & HELPERS ---
+    const appView = document.getElementById('app-view');
+    const landingView = document.getElementById('landing-view');
+    
+    // Set Navigation Date
+    const today = new Date();
+    document.getElementById('current-date').innerText = today.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
+    
+    // Set Default PDF Date
+    document.getElementById('overview-date').valueAsDate = today;
+
+    // Helper: Key Generation for History
+    const formatDateKey = (dateObj) => dateObj.toLocaleDateString('en-US'); // "M/D/YYYY"
+
+    function toggleApp() {
+        landingView.classList.toggle('hidden');
+        appView.classList.toggle('hidden');
+        if (!appView.classList.contains('hidden')) {
+            loadAllData(new Date());
+            loadOverview();
+        }
+    }
+
+    // --- USERNAME LOGIC (Editable) ---
+    const defaultName = "Satyam.";
+
+    function loadUserName() {
+        const name = localStorage.getItem('user_app_name') || defaultName;
+        document.getElementById('app-title').innerText = name;
+        updateSidebarLogo(name);
+    }
+
+    function saveUserName() {
+        const titleEl = document.getElementById('app-title');
+        let newName = titleEl.innerText.trim();
+        if(!newName) newName = defaultName;
+        
+        localStorage.setItem('user_app_name', newName);
+        updateSidebarLogo(newName);
+    }
+
+    function updateSidebarLogo(name) {
+        // Take first letter and add period
+        const letter = name.charAt(0).toUpperCase() + ".";
+        document.getElementById('sidebar-logo').innerText = letter;
+    }
+
+    // --- NAVIGATION ---
+    function switchView(viewName) {
+        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`view-${viewName}`).classList.remove('hidden');
+        
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('active');
+            btn.querySelector('span').classList.remove('opacity-100');
+            btn.querySelector('span').classList.add('opacity-0');
+        });
+        
+        const activeBtn = document.getElementById(`nav-${viewName}`);
+        activeBtn.classList.add('active');
+        activeBtn.querySelector('span').classList.remove('opacity-0');
+        activeBtn.querySelector('span').classList.add('opacity-100');
+    }
+
+    function loadAllData(dateObj) {
+        renderEntries(); 
+        loadHabits(dateObj);
+        loadMood(dateObj);
+        loadMeals(dateObj);
+        loadExpenses(dateObj);
+    }
+
+    // --- HISTORY STORAGE UTILS ---
+    function getHistory(key) {
+        return JSON.parse(localStorage.getItem(key) || '{}');
+    }
+
+    function saveToHistory(key, dateKey, data) {
+        const history = getHistory(key);
+        history[dateKey] = data;
+        localStorage.setItem(key, JSON.stringify(history));
+    }
+
+    // --- JOURNAL ---
+    let currentImages = [];
+    
+    function handleFiles(files) {
+        const container = document.getElementById('image-previews');
+        Array.from(files).forEach(file => {
+            if(!file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentImages.push(e.target.result);
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.className = 'h-20 w-20 object-cover grayscale hover:grayscale-0';
+                container.appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function saveEntry() {
+        const title = document.getElementById('entry-title').value;
+        const content = document.getElementById('entry-content').value;
+        if (!title && !content && currentImages.length === 0) return;
+
+        const entry = { 
+            id: Date.now(), 
+            date: formatDateKey(new Date()), 
+            title: title || 'Untitled', 
+            content, 
+            images: [...currentImages] 
+        };
+        const entries = JSON.parse(localStorage.getItem('satyam_journal') || '[]');
+        entries.unshift(entry);
+        localStorage.setItem('satyam_journal', JSON.stringify(entries));
+        
+        document.getElementById('entry-title').value = '';
+        document.getElementById('entry-content').value = '';
+        document.getElementById('image-previews').innerHTML = '';
+        currentImages = [];
+        renderEntries();
+    }
+
+    function renderEntries() {
+        const list = document.getElementById('entries-list');
+        const entries = JSON.parse(localStorage.getItem('satyam_journal') || '[]');
+        const filter = document.getElementById('search-input').value.toLowerCase();
+        
+        const filtered = entries.filter(e => e.title.toLowerCase().includes(filter) || e.content.toLowerCase().includes(filter));
+
+        if (filtered.length === 0) {
+            list.innerHTML = `<div class="text-zinc-800 text-sm italic">Nothing here.</div>`;
+            return;
+        }
+
+        list.innerHTML = filtered.map(entry => `
+            <div class="group animate-slide-up">
+                <div class="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-8 mb-4">
+                    <span class="text-xs font-mono text-zinc-600 min-w-[100px]">${entry.date}</span>
+                    <h3 class="text-2xl font-serif text-white">${entry.title}</h3>
+                </div>
+                <div class="md:pl-[132px]">
+                    <p class="text-muted font-light whitespace-pre-wrap mb-6">${entry.content}</p>
+                    ${entry.images.map(src => `<img src="${src}" class="h-32 inline-block mr-2 grayscale hover:grayscale-0">`).join('')}
+                    <button onclick="deleteEntry(${entry.id})" class="block mt-4 text-[10px] text-zinc-800 uppercase tracking-widest hover:text-red-900 opacity-0 group-hover:opacity-100 transition-opacity">Delete</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function deleteEntry(id) {
+        if(!confirm('Delete?')) return;
+        const entries = JSON.parse(localStorage.getItem('satyam_journal') || '[]');
+        localStorage.setItem('satyam_journal', JSON.stringify(entries.filter(e => e.id !== id)));
+        renderEntries();
+    }
+    
+    function clearEntries() {
+         if(!confirm('Clear entire archive?')) return;
+         localStorage.removeItem('satyam_journal');
+         renderEntries();
+    }
+    function filterEntries() { renderEntries(); }
+
+
+    // --- HABITS ---
+    function loadHabits(dateObj) {
+        const dateKey = formatDateKey(dateObj || new Date());
+        const history = getHistory('satyam_habits_history');
+        const dayData = history[dateKey] || {}; 
+        
+        const habits = ['Read 10 pages', 'Meditate', 'Deep Work', 'Workout', 'No Sugar'];
+        const list = document.getElementById('habit-list');
+        const status = dayData.status || {};
+
+        list.innerHTML = habits.map(h => `
+            <div class="flex items-center justify-between group">
+                <div class="flex items-center gap-4 checkbox-wrapper cursor-pointer">
+                    <label class="relative flex items-center gap-4 cursor-pointer">
+                        <input type="checkbox" class="peer hidden" onchange="toggleHabit('${h}')" ${status[h] ? 'checked' : ''}>
+                        <div class="w-6 h-6 border border-border flex items-center justify-center transition-all peer-checked:bg-white peer-checked:border-white">
+                            <i class="ph-bold ph-check text-black text-sm opacity-0 transition-opacity"></i>
+                        </div>
+                        <span class="text-xl font-light text-muted peer-checked:text-white peer-checked:line-through decoration-zinc-800 transition-colors">${h}</span>
+                    </label>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function toggleHabit(name) {
+        const dateKey = formatDateKey(new Date());
+        const history = getHistory('satyam_habits_history');
+        const dayData = history[dateKey] || { status: {} };
+        
+        dayData.status[name] = !dayData.status[name];
+        history[dateKey] = dayData;
+        localStorage.setItem('satyam_habits_history', JSON.stringify(history));
+    }
+    
+    function addHabit() { alert("Edit mode coming soon."); }
+
+
+    // --- MOOD ---
+    function saveMoods() {
+        const dateKey = formatDateKey(new Date());
+        const data = {
+            morning: document.getElementById('mood-morning').value,
+            afternoon: document.getElementById('mood-afternoon').value,
+            evening: document.getElementById('mood-evening').value,
+            night: document.getElementById('mood-night').value,
+            best: document.getElementById('mood-best').value,
+            worst: document.getElementById('mood-worst').value
+        };
+        saveToHistory('satyam_mood_history', dateKey, data);
+    }
+
+    function loadMood(dateObj) {
+        const dateKey = formatDateKey(dateObj || new Date());
+        const history = getHistory('satyam_mood_history');
+        const data = history[dateKey] || {};
+
+        document.getElementById('mood-morning').value = data.morning || '';
+        document.getElementById('mood-afternoon').value = data.afternoon || '';
+        document.getElementById('mood-evening').value = data.evening || '';
+        document.getElementById('mood-night').value = data.night || '';
+        document.getElementById('mood-best').value = data.best || '';
+        document.getElementById('mood-worst').value = data.worst || '';
+    }
+
+
+    // --- MEALS ---
+    function saveMeals() {
+        const dateKey = formatDateKey(new Date());
+        const data = {
+            breakfast: document.getElementById('meal-breakfast').value,
+            lunch: document.getElementById('meal-lunch').value,
+            dinner: document.getElementById('meal-dinner').value,
+            snacks: document.getElementById('meal-snacks').value
+        };
+        saveToHistory('satyam_meals_history', dateKey, data);
+    }
+
+    function loadMeals(dateObj) {
+        const dateKey = formatDateKey(dateObj || new Date());
+        const history = getHistory('satyam_meals_history');
+        const data = history[dateKey] || {};
+
+        document.getElementById('meal-breakfast').value = data.breakfast || '';
+        document.getElementById('meal-lunch').value = data.lunch || '';
+        document.getElementById('meal-dinner').value = data.dinner || '';
+        document.getElementById('meal-snacks').value = data.snacks || '';
+    }
+
+
+    // --- FINANCE ---
+    function addExpense() {
+        const desc = document.getElementById('expense-desc').value;
+        const amt = parseFloat(document.getElementById('expense-amount').value);
+        if(!desc || !amt) return;
+
+        const dateKey = formatDateKey(new Date());
+        const history = getHistory('satyam_finance_history');
+        const items = history[dateKey] || [];
+        
+        items.push({ desc, amt, id: Date.now() });
+        saveToHistory('satyam_finance_history', dateKey, items);
+        
+        document.getElementById('expense-desc').value = '';
+        document.getElementById('expense-amount').value = '';
+        loadExpenses(new Date());
+    }
+
+    function loadExpenses(dateObj) {
+        const dateKey = formatDateKey(dateObj || new Date());
+        const history = getHistory('satyam_finance_history');
+        const items = history[dateKey] || [];
+        
+        const list = document.getElementById('expense-list');
+        const totalEl = document.getElementById('expense-total');
+        
+        let total = 0;
+        list.innerHTML = items.map(item => {
+            total += item.amt;
+            return `
+                <tr class="border-b border-border/50">
+                    <td class="py-4 text-white">${item.desc}</td>
+                    <td class="py-4 text-right text-muted font-mono">${item.amt.toFixed(2)}</td>
+                    <td class="py-4 text-right"><button onclick="removeExpense(${item.id})" class="text-zinc-700 hover:text-white"><i class="ph-bold ph-x"></i></button></td>
+                </tr>`;
+        }).join('');
+        totalEl.innerText = total.toFixed(2);
+    }
+    
+    function removeExpense(id) {
+         const dateKey = formatDateKey(new Date());
+         const history = getHistory('satyam_finance_history');
+         let items = history[dateKey] || [];
+         items = items.filter(i => i.id !== id);
+         saveToHistory('satyam_finance_history', dateKey, items);
+         loadExpenses(new Date());
+    }
+
+
+    // --- OVERVIEW & PDF ---
+    function loadOverview() {
+        const inputDate = document.getElementById('overview-date').valueAsDate;
+        if (!inputDate) return;
+        
+        const dateKey = formatDateKey(new Date( inputDate.getUTCFullYear(), inputDate.getUTCMonth(), inputDate.getUTCDate() ));
+        const journalAll = JSON.parse(localStorage.getItem('satyam_journal') || '[]');
+        const journalToday = journalAll.filter(e => e.date === dateKey);
+        
+        const habitData = (getHistory('satyam_habits_history')[dateKey] || {}).status || {};
+        const moodData = getHistory('satyam_mood_history')[dateKey] || {};
+        const mealData = getHistory('satyam_meals_history')[dateKey] || {};
+        const financeData = getHistory('satyam_finance_history')[dateKey] || [];
+        
+        const preview = document.getElementById('overview-preview');
+        
+        let html = `
+            <div class="font-serif text-4xl italic text-white mb-8 border-b border-border pb-4">Report: ${dateKey}</div>
+            <div class="grid md:grid-cols-2 gap-12">
+                <div class="space-y-8">
+                     <div>
+                        <h4 class="text-muted uppercase text-xs tracking-widest mb-4">Mood</h4>
+                        <div class="space-y-2">
+                             ${['Morning', 'Afternoon', 'Evening', 'Night'].map(t => 
+                                 moodData[t.toLowerCase()] ? `<div class="flex justify-between text-sm"><span class="text-muted">${t}</span><span class="text-white">${moodData[t.toLowerCase()]}</span></div>` : ''
+                             ).join('')}
+                             ${!moodData.morning && !moodData.night ? '<span class="text-zinc-700 italic text-sm">No data.</span>' : ''}
+                        </div>
+                     </div>
+                     ${moodData.best || moodData.worst ? `
+                     <div class="bg-surface border border-border p-4 rounded">
+                        ${moodData.best ? `<div class="mb-2"><span class="text-emerald-500 text-xs uppercase">Best:</span> <span class="text-white text-sm">${moodData.best}</span></div>` : ''}
+                        ${moodData.worst ? `<div><span class="text-rose-500 text-xs uppercase">Worst:</span> <span class="text-white text-sm">${moodData.worst}</span></div>` : ''}
+                     </div>` : ''}
+                     <div>
+                        <h4 class="text-muted uppercase text-xs tracking-widest mb-4">Nourishment</h4>
+                        <div class="space-y-2 text-sm">
+                            ${['Breakfast', 'Lunch', 'Dinner', 'Snacks'].map(t => 
+                                 mealData[t.toLowerCase()] ? `<div class="flex gap-4"><span class="text-muted w-20">${t}</span><span class="text-white">${mealData[t.toLowerCase()]}</span></div>` : ''
+                             ).join('')}
+                             ${!mealData.breakfast ? '<span class="text-zinc-700 italic">No data.</span>' : ''}
+                        </div>
+                     </div>
+                </div>
+                <div class="space-y-8">
+                     <div>
+                         <h4 class="text-muted uppercase text-xs tracking-widest mb-4">Rituals</h4>
+                         <div class="flex flex-wrap gap-2">
+                             ${Object.keys(habitData).filter(k => habitData[k]).map(h => 
+                                 `<span class="px-3 py-1 border border-white/20 rounded-full text-xs text-white">${h}</span>`
+                             ).join('')}
+                             ${Object.keys(habitData).filter(k => habitData[k]).length === 0 ? '<span class="text-zinc-700 italic text-sm">None completed.</span>' : ''}
+                         </div>
+                     </div>
+                     <div>
+                         <h4 class="text-muted uppercase text-xs tracking-widest mb-4">Expenditure</h4>
+                         <div class="space-y-2">
+                             ${financeData.map(f => `<div class="flex justify-between text-sm"><span class="text-white">${f.desc}</span><span class="text-muted font-mono">${f.amt.toFixed(2)}</span></div>`).join('')}
+                         </div>
+                         ${financeData.length > 0 ? `<div class="border-t border-border mt-2 pt-2 text-right font-mono text-white">Total: ${financeData.reduce((a,b)=>a+b.amt,0).toFixed(2)}</div>` : '<span class="text-zinc-700 italic text-sm">No expenses.</span>'}
+                     </div>
+                </div>
+            </div>
+            <div class="mt-12 pt-12 border-t border-border">
+                <h4 class="text-muted uppercase text-xs tracking-widest mb-6">Journal</h4>
+                ${journalToday.length > 0 ? journalToday.map(j => `
+                    <div class="mb-8">
+                        <h3 class="text-2xl font-serif text-white mb-2">${j.title}</h3>
+                        <p class="text-muted font-light whitespace-pre-wrap">${j.content}</p>
+                        ${j.images.length ? `<div class="mt-4 flex gap-2">${j.images.map(i => `<img src="${i}" class="h-24 grayscale">`).join('')}</div>` : ''}
+                    </div>
+                `).join('') : '<div class="text-zinc-700 italic">No entries.</div>'}
+            </div>
+        `;
+        preview.innerHTML = html;
+    }
+
+    function generatePDF() {
+        const element = document.getElementById('pdf-content');
+        const previewHTML = document.getElementById('overview-preview').innerHTML;
+        const dateKey = document.getElementById('overview-date').value;
+        const appTitle = document.getElementById('app-title').innerText;
+        
+        element.innerHTML = `
+            <div style="font-family: serif; color: black;">
+                <h1 style="text-align:center; font-size: 40px; margin-bottom: 40px;">${appTitle}</h1>
+                ${previewHTML.replace(/text-white/g, 'text-black').replace(/text-muted/g, 'text-gray-600').replace(/bg-surface/g, 'bg-gray-100').replace(/border-border/g, 'border-gray-300')}
+            </div>
+        `;
+        
+        element.style.display = 'block';
+
+        const opt = {
+          margin:       0.5,
+          filename:     `${appTitle.replace('.','')}_Report_${dateKey}.pdf`,
+          image:        { type: 'jpeg', quality: 0.98 },
+          html2canvas:  { scale: 2 },
+          jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(() => {
+            element.style.display = 'none';
+        });
+    }
+
+  </script>
+</body>
+</html>
